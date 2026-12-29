@@ -7,14 +7,14 @@ var $ = function (q, k) { return (k || document).querySelector(q); };
 try { dil = localStorage.getItem('blotwood-dil') || ''; } catch (e) { dil = ''; }
 if (dil !== 'tr' && dil !== 'en') dil = /^tr/i.test(navigator.language || '') ? 'tr' : 'en';
 L = dil === 'tr' ? 0 : 1;
-
+ 
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 function d(p) { return p == null ? '' : Array.isArray(p) ? p[L] : p; }
 function T(p) { return esc(d(p)); }
 function buyuk(s) { return s.charAt(0).toLocaleUpperCase(dil) + s.slice(1); }
 function duz(s) { return s.toLocaleLowerCase('tr').replace(/[ıİ]/g, 'i').replace(/ş/g, 's').replace(/ğ/g, 'g').replace(/ç/g, 'c').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/[’']/g, ''); }
 function say(n) { return Number(n).toLocaleString(dil, { maximumFractionDigits: 1 }); }
-
+ 
 /* ---- resimler ---- */
 function tabaka(url, sutun, no, b) {
   return '<span class="sp" aria-hidden="true" style="' + (b ? '--s:' + b + 'px;' : '') + '--c:' + sutun + ';--x:' + no % sutun + ';--y:' + Math.floor(no / sutun) + ';background-image:url(img/' + url + '.webp)"></span>';
@@ -30,7 +30,7 @@ function im(ref, b) {
 function canliResim(id) {
   return id === 'yanki' ? '<span class="golge">' + figur('k-ash') + '</span>' : figur('c-' + id);
 }
-
+ 
 /* oyundan çekilmiş hareketli resim; efektler yokken ya da yüklenene kadar duran resmi görünür */
 function hrk(ad) { return window.HAREKET && HAREKET.c[ad]; }
 function kukla(ad, ek) { return '<span class="kukla' + (ek ? ' ' + ek : '') + '" data-h="' + ad + '">' + (ad === 'c-yanki' ? canliResim('yanki') : figur(ad)) + '<canvas aria-hidden="true"></canvas></span>'; }
@@ -60,7 +60,7 @@ function igoz(id) { return goz('item-' + id, im('i:' + id, 84), T(D.items[id].n)
 function ygoz(id) { return goz('build-' + id, im('y:' + id, 100), T(D.builds[id].n)); }
 function cgoz(id) { return goz('creature-' + id, kukla('c-' + id), T(D.creatures[id].n), '', 1); }
 function odul(o, kalp) { return cips(o.map(function (a) { return cip(a[0], a[1]); }).concat(kalp ? ['<span class="cip">' + T(U.kalp) + '</span>'] : [])); }
-
+ 
 /* sayfa başlarında duran canlı ya da eşya */
 var SANAT = { guide: 'k-otaci', world: 'c-kartal', items: 'i:fener', builds: 'y:kulube', creatures: 'c-boynuzlu', people: 'k-wren', research: 'k-pip', quests: 'k-ash', sides: 'k-rowan', achievements: 'k-luna', character: 'k-bruno', effects: 'k-juniper', farming: 'c-koyun', seasons: 'c-kardevi', homestead: 'y:cadir', village: 'k-ciftci', temples: 'c-aynaci', mine: 'c-kazmabasi', ship: 'c-hayaletkaptan', games: 'k-hanci', endings: 'c-ilkbekci', online: 'k-bruno', mods: 'c-kopek', modes: 'k-freya' };
 var SAYFATEMA = { builds: 'sehir', research: 'maden', quests: 'kizil', world: 'ada', effects: 'orman', mods: 'kamp', sides: 'kanyon', seasons: 'dag', farming: 'orman', village: 'orman', homestead: 'kamp', mine: 'maden', ship: 'ada', temples: 'kuyu', endings: 'kuyu', guide: 'kamp', people: 'kamp', creatures: 'kizil', online: 'kamp', character: 'kamp', games: 'kamp', privacy: 'ada', terms: 'sehir', credits: 'maden', contact: 'kamp' };
@@ -73,7 +73,7 @@ function sayfa(k, ic, iz) { return { ad: S[k], h: bas(S[k], Y.giris[k], iz, SANA
 function satir(sim, ad, ic) { return '<li>' + (sim ? im(sim, 56) : '') + '<h3>' + ad + '</h3>' + ic + '</li>'; }
 function kisayol(k) { return '<li><a href="#' + k + '">' + im(SIMGE[k], 50) + '<span>' + T(S[k]) + '</span></a></li>'; }
 function p(x) { return x && d(x) ? '<p>' + T(x) + '</p>' : ''; }
-
+ 
 /* ---- ters listeler ---- */
 var yapan = {}, kullanan = {}, kuran = {}, dusuren = {};
 D.recipes.forEach(function (r) {
@@ -82,10 +82,10 @@ D.recipes.forEach(function (r) {
 });
 Object.keys(D.builds).forEach(function (b) { Object.keys(D.builds[b].m).forEach(function (m) { (kuran[m] = kuran[m] || []).push(b); }); });
 Object.keys(D.creatures).forEach(function (c) { D.creatures[c].r.forEach(function (r) { (dusuren[r[0]] = dusuren[r[0]] || []).push(c); }); });
-
+ 
 /* ---- sayfalar ---- */
 var P = {};
-
+ 
 P.home = function () {
   var a = Y.anasayfa, adet = function (n) { return '<small>' + say(n) + '</small>'; };
   var n = { items: Object.keys(D.items).length, builds: Object.keys(D.builds).length, creatures: Object.keys(D.creatures).length, people: D.heroes.length + D.people.length };
@@ -98,7 +98,7 @@ P.home = function () {
       raf('items', 'b4', '<span class="yigin">' + ['i:fener', 'i:tasbalta', 'i:havuc', 'i:mercek', 'i:sirtcantasi'].filter(function (x) { return x in D.spr; }).map(function (x) { return im(x, 92); }).join('') + '</span>', adet(n.items)) + raf('builds', 'b5', im('y:kulube', 180), adet(n.builds)) + raf('guide', 'b6', kukla('c-kopek', 'oto'), '<small>' + T(a.rehberAc) + '</small>') +
     '</ul><ul class="kucukler">' + kucuk.map(kisayol).join('') + '</ul></section>' +
     '<section class="kadro"><div class="kadro-s"></div><div class="kadro-y"><h2>' + T(a.kadro) + '</h2><div class="kadro-b" aria-live="polite"></div><ul class="kadro-l">' + D.heroes.map(function (q, i) { return '<li><button type="button" data-i="' + i + '" aria-pressed="false" aria-label="' + T(q[1]) + '" style="--v:' + RENK[q[0]] + '">' + figur('k-' + q[0], 84) + '</button></li>'; }).join('') + '</ul></div></section>' +
-    '<section class="gece"><div class="gece-o" aria-hidden="true"></div><div class="gece-b"><h2>' + T(a.gece) + '</h2><p>' + T(a.geceAc) + '</p></div><ul>' + gece.map(function (c) { return '<li><a href="#creature-' + c + '"><span class="karan">' + kukla('c-' + c, 'oto') + '</span><b>' + T(D.creatures[c].n) + '</b><small>' + esc(d(D.creatures[c].z)) + '</small></a></li>'; }).join('') + '</ul><p class="gece-a"><a class="dugme" href="#creatures">' + T(a.hepsiniGor) + '</a></p></section>' +
+    '<section class="gece"><div class="gece-i" aria-hidden="true"></div><div class="gece-o" aria-hidden="true"></div><div class="gece-b"><h2>' + T(a.gece) + '</h2><p>' + T(a.geceAc) + '</p></div><ul>' + gece.map(function (c) { return '<li><a href="#creature-' + c + '"><span class="karan">' + kukla('c-' + c, 'oto') + '</span><b>' + T(D.creatures[c].n) + '</b><small>' + esc(d(D.creatures[c].z)) + '</small></a></li>'; }).join('') + '</ul><p class="gece-a"><a class="dugme" href="#creatures">' + T(a.hepsiniGor) + '</a></p></section>' +
     '<section class="gun"><canvas id="s-kamp" data-pay=".62" aria-hidden="true"></canvas><div class="gun-g"></div><div class="gun-ic"><h2>' + T(a.ilkGun) + '</h2><p>' + T(a.ilkGunAc) + '</p><ol class="adim">' + D.quests.slice(0, 6).map(function (q) { return '<li><div><h3>' + T(q[1]) + '</h3><p>' + T(q[2]) + '</p></div></li>'; }).join('') + '</ol><p><a class="dugme" href="#guide">' + T(a.rehbere) + '</a></p></div></section>' +
     '<section class="diyar"><div class="diyar-b"><h2>' + T(a.harita) + '</h2><p>' + T(a.haritaAc) + '</p><a class="dugme" href="#world">' + T(a.haritaya) + '</a></div><div class="kapilar">' + ['dag', 'ada', 'orman', 'kanyon', 'batak', 'sehir'].map(kapi).join('') + '</div></section>';
   return { ad: S.home, h: h, kur: anaKur };
@@ -118,18 +118,21 @@ function anaKur() {
   dg.forEach(function (b, i) { b.onclick = function () { sec(i); var r = b.getBoundingClientRect(); VFX.kivilcim(r.left + r.width / 2, r.top + r.height / 2, 14); }; }); sec(0);
   /* gece: fener yaklaşınca düşman görünür */
   var ge = $('.gece'), li = [].slice.call(ge.querySelectorAll('li')); if (!VFX.acik) { ge.classList.add('acik'); return; }
-  var fx = .2, fy = .5, hx = .2, hy = .5, son = -9e9;
-  ge.addEventListener('pointermove', function (e) { var r = ge.getBoundingClientRect(); hx = (e.clientX - r.left) / r.width; hy = (e.clientY - r.top) / r.height; son = performance.now(); }, { passive: true });
-  li.forEach(function (l) { $('a', l).addEventListener('focus', function () { var r = ge.getBoundingClientRect(), q = l.getBoundingClientRect(); hx = (q.left + q.width / 2 - r.left) / r.width; hy = (q.top + q.height * .4 - r.top) / r.height; son = performance.now() + 6e4; }); });
-  var isi = VFX.is(ge, 0, function (t, dt) {
-    var r = ge.getBoundingClientRect(), n = performance.now(), dar = r.width < 760;
-    if (n - son > 3500) { hx = .5 + (dar ? .3 : .42) * Math.sin(t * .55); hy = dar ? .5 + .3 * Math.sin(t * .31) : .55 + .08 * Math.sin(t * .8); }
-    var u = 1 - Math.exp(-dt * 6); fx += (hx - fx) * u; fy += (hy - fy) * u; var px = fx * r.width, py = fy * r.height;
-    ge.style.setProperty('--lx', px.toFixed(1) + 'px'); ge.style.setProperty('--ly', py.toFixed(1) + 'px');
-    li.forEach(function (l) { var x = l.offsetLeft + l.offsetWidth / 2, y = l.offsetTop + l.offsetHeight * .4, m = Math.min(1, Math.max(0, 1.35 - Math.hypot(x - px, (y - py) * .8) / (dar ? 170 : 215))); l.style.setProperty('--i', m.toFixed(3)); });
+/* hepsi bölümün sol üst köşesine göre piksel: ışık ve görünen düşman aynı yerden hesaplanır */
+  var is_ = $('.gece-i', ge), F = VFX.fare, x = null, y = 0, odak = null, yer_ = [], olc = 0;
+  li.forEach(function (l) { var a = $('a', l); a.addEventListener('focus', function () { odak = a.matches(':focus-visible') ? l : null; }); a.addEventListener('blur', function () { odak = null; }); });
+  var isi = VFX.is(ge, 16, function (t, dt) {
+    var r = ge.getBoundingClientRect(), dar = r.width < 760, hx, hy, hiz = 3;
+    if (olc-- <= 0) { olc = 40; yer_ = li.map(function (l) { var q = $('.karan', l).getBoundingClientRect(); return [q.left + q.width / 2 - r.left, q.top + q.height * .55 - r.top, -1]; }); }
+    if (odak) { var q = yer_[li.indexOf(odak)]; hx = q[0]; hy = q[1]; hiz = 9; }
+    else if (F.var_ && F.x >= r.left && F.x <= r.right && F.y >= r.top && F.y <= r.bottom) { hx = F.x - r.left; hy = F.y - r.top; hiz = 26; }
+    else { hx = r.width * (.5 + (dar ? .3 : .42) * Math.sin(t * .55)); hy = r.height * (dar ? .5 + .3 * Math.sin(t * .31) : .55 + .08 * Math.sin(t * .8)); }
+    if (x === null) { x = hx; y = hy; } var u = 1 - Math.exp(-dt * hiz); x += (hx - x) * u; y += (hy - y) * u;
+    is_.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0)';
+    yer_.forEach(function (q, i) { var m = Math.round(Math.min(1, Math.max(0, 1.6 - Math.hypot(q[0] - x, q[1] - y) / (dar ? 170 : 215))) * 25) / 25; if (li[i].i_ !== m) { li[i].i_ = m; li[i].style.setProperty('--i', m); } });
   }); temizlik.push(function () { isi.sil(); });
 }
-
+ 
 /* Harita: oyundaki gibi. Uzaktan bölge adları, yakından işaretler ve yer adları görünür. Birim metre. */
 var DX = -712, DZ = -704, DE = 1424, DB = 1408;
 var IRI = [['dag', -20, -640], ['orman', 60, 60], ['kanyon', 492, -205], ['batak', 60, 655], ['sehir', 480, 655], ['ada', -480, -172]];
@@ -321,7 +324,7 @@ P.region = function (k) {
     bol(T(U.insanlar), kisi.length ? '<ul class="gozler">' + kisi.map(kgoz).join('') + '</ul>' : '') +
     (tap ? bol(T(tap[1]), '<p>' + T(tap[3]) + '</p><p><a class="gec" href="#temples">' + T(S.temples) + '</a></p>') : '') + '</div>', kur: haritaKur };
 };
-
+ 
 /* listeler ve süzgeç */
 function liste(k, gruplar, tek, sec) {
   var top = 0;
@@ -555,8 +558,8 @@ document.addEventListener('click', function (e) {
   function elle() { var t = document.createElement('textarea'); t.value = x; t.style.cssText = 'position:fixed;top:0;opacity:0'; document.body.appendChild(t); t.select(); var o = false; try { o = document.execCommand('copy'); } catch (q) { /* izin yoksa yazı elle seçilir */ } t.remove(); b.focus(); if (o) oldu(); }
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(x).then(oldu, elle); else elle();
 });
-
-
+ 
+ 
 /* ---- arama ---- */
 var dizin = [];
 function dizinKur() {
@@ -595,7 +598,7 @@ function araKur(kok) {
     k.addEventListener('focusout', function (e) { if (!k.contains(e.relatedTarget)) setTimeout(function () { s.hidden = true; }, 150); });
   });
 }
-
+ 
 /* ---- üst ve alt ---- */
 var SIMGE = { guide: 'a:ansiklopedi', quests: 'a:gorev-gunlugu', sides: 'h:bayrak', homestead: 'y:cadir', village: 'h:koy', achievements: 'a:favori', modes: 'i:sonmezkor', world: 'a:buyuk-harita', seasons: 'i:kartopu', temples: 'h:isikli-yol', mine: 'h:maden', ship: 'h:hayaletgemi', endings: 'h:yanan-isik-kulesi', items: 'i:sirtcantasi', builds: 'y:kulube', research: 'y:arastirmamasa', farming: 'i:havuc', creatures: 'c:lekecik', people: 'k:ash', character: 'a:beceriler', effects: 'i:merhem', games: 'i:isikkristali', online: 'a:iki-oyuncu', mods: 'i:saatcarki' };
 var USTTE = ['guide', 'world', 'items', 'builds', 'creatures', 'people', 'research', 'quests'];
@@ -674,7 +677,7 @@ function panel(id, dugme) {
   if (id === 'arap') $('#a2').focus(); else $('#tumu').scrollTop = 0;
 }
 var CIZGI = '<svg viewBox="0 0 34 34" width="34" height="34" fill="none" stroke="currentColor" stroke-width="4.4" stroke-linecap="round" aria-hidden="true"><path d="M5 9.5c8-1.6 15 .8 24-.6M5.500 17.500c7 1 15-1.200 23 .2M5 25.500c9-1.400 14 .9 24-.4"/></svg>';
-
+ 
 /* ---- canlandırma ---- */
 var sahne = [], temizlik = [];
 function temizle() { kuklalar.concat(sahne).forEach(function (k) { if (k) k.sil(); }); temizlik.forEach(function (f) { f(); }); kuklalar = []; sahne = []; temizlik = []; }
@@ -688,14 +691,12 @@ function canlandir() {
     function ac() { var e = $('.kukla', g); if (e) kuklaKur(e); }
     if (VFX.acik) { g.addEventListener('pointerenter', ac); g.addEventListener('focus', ac); }
   });
-  /* gözlerin arkasında gezen fener */
-  if (VFX.acik) A.querySelectorAll('.gozler,.raflar,.satir').forEach(function (l) { l.addEventListener('pointermove', function (e) { var r = l.getBoundingClientRect(); l.style.setProperty('--fx', e.clientX - r.left + 'px'); l.style.setProperty('--fy', e.clientY - r.top + 'px'); }, { passive: true }); });
 }
 /* sahne dosyaları büyük: yalnız gerektiğinde gelir */
 var gelen = {};
 function betik(ad, f) { if (gelen[ad] === true) return f(); if (gelen[ad]) { gelen[ad].push(f); return; } gelen[ad] = [f]; var e = document.createElement('script'); e.src = 'js/sahne-' + ad + '.js'; e.onload = function () { var l = gelen[ad]; gelen[ad] = true; l.forEach(function (x) { x(); }); }; document.head.appendChild(e); }
 function sahneAc(cv, ad) { if (!cv) return; betik(ad, function () { if (!cv.isConnected) return; var s = VFX.sahne(cv, ad, function () { cv.classList.add('hazir'); }); if (s) sahne.push(s); }); }
-
+ 
 /* ---- yönlendirme ---- */
 var BAG = { item: 'items', build: 'builds', creature: 'creatures', person: 'people', region: 'world', sides: 'quests', achievements: 'quests', homestead: 'quests', village: 'quests', endings: 'quests', character: 'people', temples: 'world', mine: 'world', ship: 'world', seasons: 'world', online: 'guide', mods: 'guide', modes: 'guide', games: 'people', effects: 'guide', farming: 'guide' };
 var ilk = true;
@@ -705,7 +706,7 @@ function git(sessiz) {
   var i = h.indexOf('-'), k = i < 0 ? h : h.slice(0, i), id = i < 0 ? '' : h.slice(i + 1), o = null;
   if (Object.prototype.hasOwnProperty.call(P, k)) o = P[k](id);
   if (!o) o = { ad: U.yok, h: bas(U.yok, U.yokAc) + '<div class="gov"><a class="dugme" href="#home">' + T(U.eve) + '</a></div>' };
-  temizle(); document.body.dataset.sayfa = k;
+  temizle(); VFX.dinlen(); document.body.dataset.sayfa = k;
   document.title = k === 'home' ? 'Blotwood Wiki' : d(o.ad) + ' - Blotwood Wiki';
   $('#ana').innerHTML = o.h;
   VFX.tema(o.tema || (k === 'home' ? 'kizil' : SAYFATEMA[k] || 'sayfa')); if (o.kur) o.kur(); araKur($('#ana')); canlandir();
@@ -723,3 +724,4 @@ window.addEventListener('hashchange', function () {
 VFX.zemin($('#zemin')); dizinKur(); cerceve(); git();
 window.WIKI = { sayfalar: P, dizin: function () { return dizin; } };
 })();
+ 

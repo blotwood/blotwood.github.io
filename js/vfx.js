@@ -10,7 +10,7 @@ function zar(a) { a = Math.sin(a * 127.1 + 3.3) * 43758.5453; return a - Math.fl
 function sik(v, a, b) { return Math.min(b, Math.max(a, v)); }
 function yum(a, b, v) { v = sik((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); }
 function ara(a, b, u) { return a + (b - a) * u; }
-
+ 
 /* ---------- küçük WebGL yardımcısı ---------- */
 var GUR = 'float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}' +
   'float gur(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}';
@@ -24,17 +24,31 @@ function program(gl, vs, fs) {
   return { p: p, u: u };
 }
 function kare(gl) { var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); }
-
+ 
 /* ---------- fare ---------- */
 var F = { x: innerWidth * .62, y: innerHeight * .42, var_: false, son: 0 };
 addEventListener('pointermove', function (e) { F.x = e.clientX; F.y = e.clientY; F.var_ = e.pointerType === 'mouse'; F.son = performance.now(); }, { passive: true });
 addEventListener('pointerdown', function (e) { F.x = e.clientX; F.y = e.clientY; F.son = performance.now(); }, { passive: true });
-document.addEventListener('pointerleave', function () { F.var_ = false; });
-
+document.documentElement.addEventListener('pointerleave', function () { F.var_ = false; });
+ 
+/* ---------- hız: sayfa yavaşlarsa çizim kendiliğinden hafifler. 0 tam, 1 yarı hız, 2 küçük çizim, 3 durgun ---------- */
+var SINIR = [1.35e6, .95e6, .42e6, .42e6], ZSINIR = [4e5, 2.6e5, 1.1e5, 1.1e5], olcum = [], olcT = 0, bekleT = 1500, dinle = [];
+V.kal = 0; try { V.kal = sik(+sessionStorage.getItem('blotwood-kalite') || 0, 0, 3); } catch (e) { /* saklanamaz */ }
+function dusur(k) { if (k <= V.kal) return; V.kal = k; try { sessionStorage.setItem('blotwood-kalite', k); } catch (e) { /* */ } dinle.forEach(function (f) { f(); }); }
+/* ekran kartı kullanılmıyorsa (yazılımla çizim) baştan küçük başlar */
+function kart(gl) { var e = gl.getExtension('WEBGL_debug_renderer_info'), a = e ? String(gl.getParameter(e.UNMASKED_RENDERER_WEBGL)) : ''; if (/swiftshader|llvmpipe|softpipe|basic render|software/i.test(a)) dusur(2); }
+/* iki kare arasının ortancası: tek tük takılma saymaz, sürekli yavaşlık sayar */
+function olc_(t) {
+  var g = t - olcT; olcT = t; if (t < bekleT || g > 400) { olcum = []; return; } olcum.push(g); if (olcum.length < 12) return; var top = 0; olcum.forEach(function (x) { top += x; }); if (top < 700) return;
+  var m = olcum.sort(function (a, b) { return a - b; })[olcum.length >> 1]; olcum = [];
+  if (V.kal === 0 && m > 24) dusur(m > 45 ? 2 : 1); else if (V.kal === 1 && m > 42) dusur(2); else if (V.kal === 2 && m > 90) dusur(3);
+}
+V.dinlen = function () { bekleT = performance.now() + 1200; olcum = []; };
+ 
 /* ---------- ortak döngü ---------- */
 var isler = [], don = 0, t0 = performance.now();
 function dongu(t) {
-  don = 0; isler = isler.filter(function (i) { return !i.bitti; });
+  don = 0; olc_(t); isler = isler.filter(function (i) { return !i.bitti; });
   isler.forEach(function (i) { if (!i.gor || document.hidden) return; var ge = t - i.son; if (ge < i.ara - 4) return; i.son = t; i.f(t / 1000, Math.min(.1, ge / 1000)); });
   if (isler.some(function (i) { return i.gor; }) && !document.hidden) don = requestAnimationFrame(dongu);
 }
@@ -46,7 +60,7 @@ function is(el, ara_, f) {
   uyan(); i.sil = function () { i.bitti = true; if (i.g) i.g.disconnect(); }; return i;
 }
 V.is = is;
-
+ 
 /* ---------- sahneler: oyunun ana ekranı, aynı katmanlar, aynı ışıklar ---------- */
 var SV = 'attribute vec2 a;uniform vec4 R;uniform vec4 G;uniform vec4 UV;varying vec2 u;varying vec2 p;void main(){u=UV.xy+a*UV.zw;p=a;vec2 q=(R.xy+a*R.zw)*G.xy+G.zw;gl_Position=vec4(q,0,1);}';
 var SF = {
@@ -64,24 +78,27 @@ var SF = {
 var ALEV_ARA = .1, BULUT = [2.6, -3.4, 4.2, -2.2, 3, 2];
 V.sahne = function (cv, ad, hazir) {
   var S = window.SAHNE && SAHNE[ad]; if (!S) return null;
-  var gl = gl_(cv, { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'low-power' }); if (!gl) return null;
-  var Pr = {}, D = {}, kalan = 0, bitti = false; kare(gl);
+  var gl = gl_(cv, { alpha: true, premultipliedAlpha: true, antialias: false }); if (!gl) return null; kart(gl);
+  var Pr = {}, D = {}, kalan = 0, bitti = false, sira = [], yuk = 0; kare(gl);
   Object.keys(SF).forEach(function (k) { Pr[k] = program(gl, SV, SF[k]); });
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   function doku(k, url) {
-    kalan++; var i = new Image(); i.onload = function () {
-      if (bitti) return; var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+    kalan++; var i = new Image(); i.src = url; var bir = function () { sira.push([k, i]); if (!yuk) yuk = requestAnimationFrame(yukle); }; if (i.decode) i.decode().then(bir, function () { if (i.complete) bir(); else i.onload = bir; }); else i.onload = bir;
+  }
+  /* resimler ekran kartına birer birer gider: hepsi bir karede gidince sayfa donuyor */
+  function yukle() {
+    yuk = 0; if (bitti) return; var q = sira.shift(), k = q[0], i = q[1]; if (sira.length) yuk = requestAnimationFrame(yukle);
+      var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, i);
       [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]].forEach(function (q) { gl.texParameteri(gl.TEXTURE_2D, q[0], q[1]); });
       D[k] = t; if (!--kalan) { basla(); }
-    }; i.src = url;
   }
   Object.keys(S.k).forEach(function (k) { doku(k, S.k[k][4]); }); Object.keys(S.f).forEach(function (k) { doku('f:' + k, S.f[k].u); });
-
-  var W = 0, H = 0, olc = 1, K = 1, ox = 0, oy = 0, fx = 0, fy = 0, t = 0, son = null, kis = 1, ort = .016, say = 0, dar = 0, kay = 0, ix = 0, iy = 0;
+ 
+  var W = 0, H = 0, olc = 1, K = 1, ox = 0, oy = 0, fx = 0, fy = 0, t = 0, son = null, dar = 0, kay = 0, ix = 0, iy = 0;
   function boyut() {
     var r = cv.getBoundingClientRect(), y = sik(devicePixelRatio || 1, 1, r.width < 700 ? 1.6 : 1.25);
-    y *= kis; if (r.width * r.height * y * y > 2.6e6) y = Math.sqrt(2.6e6 / r.width / r.height);
+    var sn = SINIR[V.kal]; if (r.width * r.height * y * y > sn) y = Math.sqrt(sn / r.width / r.height);
     W = r.width; H = r.height; var w = Math.round(W * y), h = Math.round(H * y); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } olc = y; gl.viewport(0, 0, w, h);
     dar = sik((1100 - W) / 500, 0, 1);
     var dik = +cv.dataset.pay || 1; /* sahnenin kapladığı boy payı: telefonda altı yazıya kalır */
@@ -193,8 +210,7 @@ V.sahne = function (cv, ad, hazir) {
     }
   };
   function ciz(s, dt) {
-    if (bitti) return; if (son === null) boyut(); /* yavaş makinede çözünürlük kendiliğinden düşer */
-    ort = ort * .95 + dt * .05; if (++say > 60) { say = 0; if (ort > .034 && kis > .45) { kis *= .72; boyut(); } } t = V.acik ? t + dt : 6; son = s;
+    if (bitti) return; if (son === null) boyut(); t = V.acik ? t + dt : 6; son = s;
     var r = cv.getBoundingClientRect(), hx = 0, hy = 0; if (V.acik && F.var_) { hx = sik(F.x / innerWidth * 2 - 1, -1, 1); hy = sik(F.y / innerHeight * 2 - 1, -1, 1); }
     fx += (hx - fx) * (1 - Math.exp(-dt * 3)); fy += (hy - fy) * (1 - Math.exp(-dt * 3)); kay = V.acik ? sik(-r.top, -200, H) / K : 0;
     if (ad === 'kamp') kay = 0;
@@ -204,24 +220,26 @@ V.sahne = function (cv, ad, hazir) {
   var i_ = null, ro = null;
   function basla() {
     if (bitti) return; t = 5 + (ad === 'kizil' ? 0 : 8); boyut(); ciz(performance.now() / 1000, .016); if (hazir) hazir();
-    ro = new ResizeObserver(function () { if (bitti) return; boyut(); if (!V.acik) ciz(0, .016); }); ro.observe(cv);
-    if (V.acik) i_ = is(cv, 0, ciz);
+    ro = new ResizeObserver(function () { if (bitti) return; boyut(); if (!V.acik || !i_) ciz(son, 0); }); ro.observe(cv);
+    if (V.acik && V.kal < 3) i_ = is(cv, V.kal ? 33 : 16, ciz);
   }
+  function hafifle() { if (bitti || !i_) return; boyut(); i_.ara = 33; if (V.kal > 2) { i_.sil(); i_ = null; V.acik && ciz(son, 0); } }
+  dinle.push(hafifle);
   cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); sil(); cv.style.opacity = 0; });
-  function sil() { if (bitti) return; bitti = true; if (i_) i_.sil(); if (ro) ro.disconnect(); var x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); }
+  function sil() { if (bitti) return; bitti = true; dinle = dinle.filter(function (f) { return f !== hafifle; }); if (i_) i_.sil(); if (ro) ro.disconnect(); var x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); }
   return { sil: sil };
 };
-
+ 
 /* ---------- arkadaki mürekkep: leke kenarlardan taşar, fenerden (fareden) kaçar ---------- */
 var TEMA = {
   kizil: [[.105, .035, .035], [.86, .17, .12], 0], orman: [[.052, .072, .05], [.55, .5, .2], 4], batak: [[.035, .07, .055], [.36, .62, .3], 4], kanyon: [[.135, .058, .028], [.95, .48, .18], 2],
   dag: [[.06, .08, .105], [.62, .78, .95], 1], ada: [[.025, .075, .085], [.25, .7, .72], 5], sehir: [[.07, .065, .062], [.75, .58, .4], 3], kuyu: [[.05, .03, .075], [.55, .3, .85], 6], maden: [[.045, .048, .085], [.42, .52, .98], 6], kamp: [[.028, .058, .062], [.95, .52, .2], 0], sayfa: [[.075, .048, .038], [.72, .16, .11], 0]
 };
 var zem = null;
-V.tema = function (ad) { var q = TEMA[ad] || TEMA.sayfa; if (zem) zem.hedef(q); document.documentElement.dataset.tema = ad; };
+V.tema = function (ad) { var q = TEMA[ad] || TEMA.sayfa; if (zem) zem.hedef(q); document.documentElement.dataset.tema = ad; document.documentElement.style.setProperty('--isik', q[1].map(function (x, i) { return Math.round((x * .55 + [1, .6, .3][i] * .45) * 255); }).join(' ')); };
 V.zemin = function (cv) {
   if (zem || !V.acik) return;
-  var gl = gl_(cv, { alpha: false, antialias: false, powerPreference: 'low-power' }); if (!gl) return;
+  var gl = gl_(cv, { alpha: false, antialias: false }); if (!gl) return; kart(gl);
   kare(gl);
   var P = program(gl, 'attribute vec2 a;varying vec2 p;void main(){p=a;gl_Position=vec4(a*2.-1.,0,1);}', GUR +
     'uniform float T;uniform vec2 B;uniform vec2 M;uniform vec3 C;uniform vec3 V;uniform float Y;uniform float S;varying vec2 p;' +
@@ -243,16 +261,19 @@ V.zemin = function (cv) {
     'else{float u=fract(T*mix(.015,.03,b)+r);q=vec2(s+sin(T*.3+a)*.03,1.-u);al=.8*sin(u*3.14)*(.6+.4*sin(T*2.+a*4.));w=mix(3.,7.,b);}' +
     'q.y=fract(q.y-S/B.y*mix(.05,.35,b)+2.);g=al;z=b;gl_PointSize=w*O;gl_Position=vec4(q.x*2.-1.,1.-q.y*2.,0,1);}',
     'uniform vec3 V;uniform float U;varying float g;varying float z;void main(){float d=length(gl_PointCoord-.5)*2.;float i=U>4.5&&U<5.5?smoothstep(1.,.85,d)*smoothstep(.6,.85,d):smoothstep(1.,0.,d)*1.3;vec3 c=U<.5?mix(vec3(1.,.42,.14),vec3(1.,.72,.38),z):U<1.5?vec3(.9,.94,1.):V;gl_FragColor=vec4(c*i*g*.75,1.);}');
-  var W, H, O, sim = [TEMA.sayfa[0].slice(), TEMA.sayfa[1].slice()], hed = TEMA.sayfa, mx = innerWidth * .6, my = innerHeight * .4, guc = 0;
-  function boyut() { W = innerWidth; H = innerHeight; O = (W < 700 ? .6 : .5) * (kis || 1); cv.width = Math.round(W * O); cv.height = Math.round(H * O); gl.viewport(0, 0, cv.width, cv.height); }
+  var W, H, O, sim = [TEMA.sayfa[0].slice(), TEMA.sayfa[1].slice()], hed = TEMA.sayfa, mx = innerWidth * .6, my = innerHeight * .4, guc = 0, hazir_ = 0;
+  dinle.push(function () { boyut(); hazir_ = 0; });
+  /* boy, tuvalin ekrandaki gerçek boyudur: pencere boyu alınırsa ışık farenin yanına düşer */
+  function boyut() { W = cv.clientWidth || innerWidth; H = cv.clientHeight || innerHeight; O = Math.min(W < 700 ? .6 : .5, Math.sqrt(ZSINIR[V.kal] / W / H)); cv.width = Math.round(W * O); cv.height = Math.round(H * O); gl.viewport(0, 0, cv.width, cv.height); }
   boyut(); addEventListener('resize', boyut);
-  var ort = .033, say = 0, kis = 1;
+  /* ana sayfada bir sahne bütün ekranı kaplarken arkadaki çizilmez */
+  function ortulu() { return [].some.call(document.querySelectorAll('.kah,.gece'), function (e) { var r = e.getBoundingClientRect(); return r.top <= 0 && r.bottom >= innerHeight; }); }
   var j = is(null, 33, function (s, dt) {
-    ort = ort * .94 + dt * .06; if (++say > 50) { say = 0; if (ort > .055 && kis > .4) { kis *= .7; boyut(); } }
+    if (ortulu() || V.kal > 2 && hazir_ > 60) return; hazir_++;
     var u = 1 - Math.exp(-dt * 3.2), k; for (k = 0; k < 3; k++) { sim[0][k] += (hed[0][k] - sim[0][k]) * u; sim[1][k] += (hed[1][k] - sim[1][k]) * u; }
     /* dokunmatikte fener kendiliğinden gezer */
     var gx = F.x, gy = F.y, tz = performance.now() - F.son > 5000; if (dokun || tz && !F.var_) { gx = W * (.5 + .34 * Math.sin(s * .23)); gy = H * (.42 + .26 * Math.sin(s * .31 + 1)); }
-    mx += (gx - mx) * (1 - Math.exp(-dt * 5)); my += (gy - my) * (1 - Math.exp(-dt * 5)); guc += (1 - guc) * u;
+    var yk = F.var_ ? 22 : 5; mx += (gx - mx) * (1 - Math.exp(-dt * yk)); my += (gy - my) * (1 - Math.exp(-dt * yk)); guc += (1 - guc) * u;
     gl.useProgram(P.p); gl.bindBuffer(gl.ARRAY_BUFFER, kb); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.disable(gl.BLEND);
     gl.uniform1f(P.u.T, s % 5000); gl.uniform2f(P.u.B, W, H); gl.uniform2f(P.u.M, mx, my); gl.uniform3fv(P.u.C, sim[0]); gl.uniform3fv(P.u.V, sim[1]); gl.uniform1f(P.u.Y, guc); gl.uniform1f(P.u.S, scrollY * .35); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.useProgram(Q.p); gl.bindBuffer(gl.ARRAY_BUFFER, tb); gl.vertexAttribPointer(0, 1, gl.FLOAT, false, 0, 0); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
@@ -262,13 +283,13 @@ V.zemin = function (cv) {
   gl.bindBuffer(gl.ARRAY_BUFFER, tb); gl.bufferData(gl.ARRAY_BUFFER, no, gl.STATIC_DRAW);
   cv.classList.add('var');
   cv.addEventListener('webglcontextlost', function () { j.sil(); cv.classList.remove('var'); zem = null; });
-  zem = { hedef: function (q) { hed = q; } };
+  zem = { hedef: function (q) { hed = q; hazir_ = 0; } };
 };
-
+ 
 /* ---------- bölge resminin üstünde yağan, uçuşan: kar, kum, yağmur, ateş böceği, kabarcık ---------- */
 V.hava = function (cv, ad) {
-  if (!V.acik) return null; var tip = (TEMA[ad] || TEMA.sayfa)[2], c = cv.getContext('2d'), rn = tip === 0 ? '255,140,60' : tip === 1 ? '255,255,255' : TEMA[ad][1].map(function (x) { return Math.round(Math.min(1, x * 1.35 + .12) * 255); }).join(','), n = innerWidth < 700 ? 46 : 110;
-  return is(cv, 0, function (t) {
+  if (!V.acik) return null; var tip = (TEMA[ad] || TEMA.sayfa)[2], c = cv.getContext('2d'), rn = tip === 0 ? '255,140,60' : tip === 1 ? '255,255,255' : TEMA[ad][1].map(function (x) { return Math.round(Math.min(1, x * 1.35 + .12) * 255); }).join(','), n = innerWidth < 700 ? 40 : 80;
+  return is(cv, 33, function (t) {
     var w = cv.clientWidth, h = cv.clientHeight; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } c.clearRect(0, 0, w, h);
     for (var i = 0; i < n; i++) {
       var r = zar(i + .5), s = zar(i + 7.3), b = zar(i + 3.1), x, y, a, u;
@@ -281,7 +302,7 @@ V.hava = function (cv, ad) {
     }
   });
 };
-
+ 
 /* ---------- sayfa geçişi: mürekkep basar, sonra çekilir ---------- */
 var ge = null;
 V.gecis = function (degis, x, y) {
@@ -305,7 +326,7 @@ V.gecis = function (degis, x, y) {
   })(bas);
   setTimeout(function () { if (g.no === no && g.bekle) g.bekle(); }, KAP + 250); /* çizim durursa sayfa yine de açılır */
 };
-
+ 
 /* ---------- hareketli canlı: yürür, tutup çevrilir ---------- */
 var tab = {};
 function tabaka(u, f) { var q = tab[u]; if (!q) { q = tab[u] = { i: new Image(), b: [] }; q.i.onload = function () { q.tamam = true; q.b.forEach(function (x) { x(q.i); }); q.b = []; }; q.i.src = u; } if (q.tamam) f(q.i); else q.b.push(f); }
@@ -335,7 +356,7 @@ V.kukla = function (cv, q, o) {
   }
   return { sil: function () { bitti = true; if (i_) i_.sil(); } };
 };
-
+ 
 /* ---------- kıvılcım ve mürekkep damlası: tek seferlik ---------- */
 var kv = null;
 V.kivilcim = function (x, y, n, renk) {
@@ -349,5 +370,13 @@ V.kivilcim = function (x, y, n, renk) {
   });
 };
 V.fare = F;
+/* ---------- farenin ışığı: tam imlecin altında durur, yalnız yer değiştirir, yeniden boyanmaz ---------- */
+if (V.acik && !dokun) (function () {
+  var e = document.createElement('i'), b = 0; e.id = 'fener'; e.setAttribute('aria-hidden', 'true'); document.body.insertBefore(e, document.body.firstChild);
+  function koy() { b = 0; e.style.transform = 'translate3d(' + F.x + 'px,' + F.y + 'px,0)'; e.className = F.var_ ? 'var' : ''; }
+  function iste() { if (!b) b = requestAnimationFrame(koy); }
+  addEventListener('pointermove', iste, { passive: true }); document.documentElement.addEventListener('pointerleave', iste);
+})();
 V.degistir = function (ac) { V.acik = ac; try { localStorage.setItem('blotwood-efekt', ac ? '1' : '0'); } catch (e) { /* */ } location.reload(); };
 })();
+ 
